@@ -424,7 +424,7 @@ function booklet(i){const p=PAGES[i],c=document.createElement('canvas');c.width=
  x.fillStyle='#0b0b0b';x.textAlign='center';x.font='700 66px "Space Grotesk",system-ui,sans-serif';x.fillText(p.t,353,640,610);
  x.font='34px "Space Grotesk",system-ui,sans-serif';let y=730;
  p.b.split('\n').forEach(par=>{let line='';par.split(' ').forEach(w=>{if(x.measureText(line+w).width>560&&line){x.fillText(line,353,y);y+=50;line=''}line+=w+' '});x.fillText(line,353,y,600);y+=58});
- return c.toDataURL('image/jpeg',.9)}
+ return c.toDataURL('image/png')}
 
 const img=i=>{if(!cache.has(i))cache.set(i,Promise.resolve(getImg(i)).catch(()=>''));return cache.get(i)};
 function paint(face,i){if(face.dataset.done||i>=total)return;face.dataset.done=1;img(i).then(u=>{if(u)face.style.backgroundImage='url('+u+')'})}
@@ -473,7 +473,7 @@ world.style.transform='rotateX(6deg)';
 
 let docName='netzar';
 async function save(i){const u=await img(i);if(!u)return;const blob=await (await fetch(u)).blob(),a=document.createElement('a');
- a.href=URL.createObjectURL(blob);a.download=docName+'-page-'+(i+1)+'.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+ a.href=URL.createObjectURL(blob);a.download=docName+'-page-'+(i+1)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('#dl1').onclick=e=>save(+e.currentTarget.dataset.p);$('#dl2').onclick=e=>save(+e.currentTarget.dataset.p);
 $('#big').onclick=()=>{const p=pageNow();img(p).then(u=>{if(!u)return;const z=document.createElement('button');z.id='zoom';z.setAttribute('aria-label','Close enlarged page');
  const dl=document.createElement('button');dl.id='zdl';dl.className='btn';dl.textContent='Download page '+(p+1);
@@ -489,7 +489,7 @@ async function open(file){if(!file)return;const mine=++doc;docName=(file.name.re
  try{if(!window.pdfjsWorker)await script('pdf.worker.min.js');if(!window.pdfjsLib)await script('pdf.min.js');
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
   const render=async i=>{const page=await pdf.getPage(i+1),base=page.getViewport({scale:1}),vp=page.getViewport({scale:1300/Math.max(base.width,base.height)});
-   const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/jpeg',.88)};
+   const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/png')};
   const first=(await pdf.getPage(1)).getViewport({scale:1});if(mine!==doc)return;
   load(pdf.numPages,first.width/first.height,render);status.textContent=file.name+' is ready. Swipe, click or use the arrow keys to turn pages.'}
  catch(e){status.textContent=e.message==='lib'?'The PDF reader could not load. Check your connection and try again.':e.name==='PasswordException'?'This PDF is password protected. Save an unlocked copy and open that.':'That file could not be read as a PDF. Try another file.'}}
