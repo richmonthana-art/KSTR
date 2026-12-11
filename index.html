@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+#pnglink .grab{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+#pnglink input{flex:1 1 260px;min-height:48px;padding:10px 14px;font:16px var(--body);color:var(--ink);background:#fff;border:2px solid var(--ink)}
+#pnglink input:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+#pnglink .btn{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:5px 5px 0 var(--hair)}
+#pnglink .btn.alt{background:var(--paper);color:var(--ink)}
+#pnglink .btn:disabled{opacity:.5;cursor:default}
+#pngMsg{min-height:1.4em;margin-top:16px;font-weight:700}
+#pngPreview{display:block;max-width:min(100%,420px);max-height:420px;margin-top:16px;border:2px solid var(--ink);background:#fff}
+</style>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Animated 3D website for Kingstown Sound Tower Records, record label and NETZAR page. The black and white logo assembles in 3D and lands on a speaker tower as you scroll, with a playable beat, a NETZAR section with a 3D PDF flip book reader, and contact details.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Space+Grotesk:wght@400;500;700&display=swap">
@@ -199,6 +208,19 @@ a,button,summary,.btn{touch-action:manipulation;-webkit-tap-highlight-color:rgba
   </div>
  </div></section>
 
+
+ <section id="pnglink" class="sheet"><div class="wrap">
+  <div class="side"><b>Bonus track</b>Link to PNG</div>
+  <h2>Download a PNG from a link</h2>
+  <p>Paste a link to a picture, or a social media post, and save it as a PNG. Only save pictures you have the right to use.</p>
+  <div class="grab">
+   <input type="url" id="pngUrl" placeholder="Paste a link" aria-label="Link" autocomplete="off">
+   <button class="btn" id="pngGet" type="button">Download PNG</button>
+   <button class="btn alt" id="pngQr" type="button">Save link as QR PNG</button>
+  </div>
+  <p id="pngMsg" role="status"></p>
+  <img id="pngPreview" alt="Preview of the saved PNG" hidden>
+ </div></section>
  <section id="about" class="sheet"><div class="wrap">
   <div class="side"><b>Side C</b>Who we are</div>
   <h2>About us</h2>
@@ -514,6 +536,39 @@ let ask;const ib=document.getElementById('install');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;ib.hidden=false});
 ib.onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;ib.hidden=true};
 addEventListener('appinstalled',()=>ib.hidden=true);
+</script>
+
+<script>
+/* ---------- Link to PNG ---------- */
+(()=>{const $=id=>document.getElementById(id),msg=t=>{$('pngMsg').textContent=t};
+const nameFrom=u=>{try{const x=new URL(u);return((x.hostname.replace(/^www\./,'')+x.pathname).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'image')}catch(e){return'image'}};
+function savePng(canvas,name){return new Promise((ok,no)=>canvas.toBlob(b=>{if(!b)return no(new Error('png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';document.body.appendChild(a);a.click();a.remove();
+ $('pngPreview').src=a.href;$('pngPreview').hidden=false;setTimeout(()=>URL.revokeObjectURL(a.href),60000);ok()},'image/png'))}
+// Links to a post rather than a picture: use the picture address the site makes public where there is one.
+function pictureFor(u){const x=new URL(u),h=x.hostname.replace(/^(www|m)\./,'');
+ let id=h==='youtu.be'?x.pathname.slice(1):/youtube\.com$/.test(h)?(x.searchParams.get('v')||(x.pathname.match(/\/(shorts|embed|live)\/([\w-]+)/)||[])[2]):null;
+ if(id)return['https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg','https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'];
+ return[u]}
+function viaImg(u){return new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';im.onload=()=>ok(im);im.onerror=no;im.src=u})}
+async function viaFetch(u){const r=await fetch(u,{mode:'cors',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('page');return createImageBitmap(b)}
+async function grab(u){for(const c of pictureFor(u)){for(const how of[viaImg,viaFetch]){try{const im=await how(c);const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ if(w<=120&&h<=90&&/ytimg/.test(c))continue; // YouTube's "no picture" placeholder
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0);cv.toDataURL();return cv}catch(e){}}}throw new Error('blocked')}
+function link(){const v=$('pngUrl').value.trim();if(!v){msg('Paste a link first.');$('pngUrl').focus();return null}
+ try{const u=new URL(/^https?:\/\//i.test(v)?v:'https://'+v);return u.href}catch(e){msg('That is not a link. Check it and paste it again.');return null}}
+$('pngGet').onclick=async()=>{const u=link();if(!u)return;const b=$('pngGet');b.disabled=true;msg('Getting the picture…');
+ try{await savePng(await grab(u),nameFrom(u));msg('Saved as PNG.')}
+ catch(e){msg('That site does not let other websites copy its pictures, or the link is a page with no picture. Open the post, press and hold the picture, choose “Copy image address”, and paste that here. Or save the link as a QR PNG.')}
+ b.disabled=false};
+let qrLib;const loadQr=()=>qrLib||(qrLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=ok;s.onerror=()=>{qrLib=null;no()};document.head.appendChild(s)}));
+$('pngQr').onclick=async()=>{const u=link();if(!u)return;msg('Making the QR code…');
+ try{await loadQr();const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount(),cell=12,pad=4*cell,cv=document.createElement('canvas');cv.width=cv.height=n*cell+pad*2;
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#0b0b0b';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(pad+c*cell,pad+r*cell,cell,cell);
+  await savePng(cv,nameFrom(u)+'-qr');msg('Saved the link as a QR PNG.')}
+ catch(e){msg('The QR maker could not load. Check your connection and try again.')}};
+$('pngUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('pngGet').click()});
+})();
 </script>
 </body>
 </html>
