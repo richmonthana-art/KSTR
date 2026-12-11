@@ -472,7 +472,10 @@ view.addEventListener('pointermove',e=>{const r=view.getBoundingClientRect(),x=(
 world.style.transform='rotateX(6deg)';
 
 let docName='netzar';
-async function save(i){const u=await img(i);if(!u)return;const blob=await (await fetch(u)).blob(),a=document.createElement('a');
+// Every download is redrawn and saved as a real PNG, whatever format the page image is in.
+function asPng(u){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png')};im.onerror=no;im.src=u})}
+async function save(i){const u=await img(i);if(!u)return;let blob;try{blob=await asPng(u)}catch(e){return}const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=docName+'-page-'+(i+1)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('#dl1').onclick=e=>save(+e.currentTarget.dataset.p);$('#dl2').onclick=e=>save(+e.currentTarget.dataset.p);
 $('#big').onclick=()=>{const p=pageNow();img(p).then(u=>{if(!u)return;const z=document.createElement('button');z.id='zoom';z.setAttribute('aria-label','Close enlarged page');
